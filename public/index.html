@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 공감 일기장 - 당신의 하루를 감싸 안다</title>
+  <!-- Google Fonts 구운 바탕 임포트 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* CSS 변수 설정 */
+    :root {
+      --color-warm-beige: hsl(36, 40%, 93%);
+      --color-soft-cream: hsl(40, 60%, 97%);
+      --color-cozy-brown: hsl(25, 30%, 30%);
+      --color-cozy-brown-light: hsl(25, 20%, 45%);
+      --color-gold: hsl(43, 80%, 70%);
+      --color-terracotta: hsl(15, 60%, 60%);
+      --font-main: 'Gowun Batang', serif;
+    }
+
+    /* 공통 리셋 및 기초 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-main);
+      color: var(--color-cozy-brown);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* 배경 그라데이션 오버레이 */
+    .bg-overlays {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      overflow: hidden;
+    }
+    
+    .bg-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 1.8s ease-in-out;
+    }
+    
+    .bg-overlay.active {
+      opacity: 1;
+    }
+
+    /* 감정별 그라데이션 스타일 */
+    .bg-default { background: linear-gradient(135deg, hsl(36, 40%, 93%) 0%, hsl(45, 60%, 97%) 100%); }
+    .bg-joy { background: linear-gradient(135deg, hsl(43, 100%, 94%) 0%, hsl(20, 100%, 90%) 100%); }
+    .bg-sadness { background: linear-gradient(135deg, hsl(250, 40%, 92%) 0%, hsl(210, 45%, 88%) 100%); }
+    .bg-anger { background: linear-gradient(135deg, hsl(355, 50%, 92%) 0%, hsl(15, 45%, 87%) 100%); }
+    .bg-anxiety { background: linear-gradient(135deg, hsl(100, 20%, 90%) 0%, hsl(180, 15%, 87%) 100%); }
+    .bg-calm { background: linear-gradient(135deg, hsl(36, 35%, 91%) 0%, hsl(45, 50%, 96%) 100%); }
+    .bg-fatigue { background: linear-gradient(135deg, hsl(280, 20%, 90%) 0%, hsl(240, 15%, 86%) 100%); }
+
+    /* 폰트 굵기 조절 및 가독성 향상 */
+    body, input, textarea, button {
+      font-family: var(--font-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 책/다이어리 컨테이너 */
+    .book-container {
+      width: 100%;
+      max-width: 950px;
+      background-color: var(--color-soft-cream);
+      border-radius: 24px;
+      box-shadow: 
+        0 20px 50px rgba(50, 40, 30, 0.12),
+        0 10px 20px rgba(0, 0, 0, 0.04),
+        inset 0 0 80px rgba(255, 255, 255, 0.6);
+      display: flex;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(215, 200, 180, 0.5);
+      min-height: 600px;
+      transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+      z-index: 1;
+    }
+
+    /* 가죽 북커버 느낌의 은은한 외곽 테두리 효과 */
+    .book-container::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      border-radius: 24px;
+      border: 6px solid var(--color-cozy-brown-light);
+      opacity: 0.08;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* 책 양쪽 페이지 */
+    .book-page {
+      flex: 1;
+      padding: 45px 50px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+      background-color: var(--color-soft-cream);
+    }
+
+    .left-page {
+      border-top-left-radius: 24px;
+      border-bottom-left-radius: 24px;
+    }
+
+    .right-page {
+      border-top-right-radius: 24px;
+      border-bottom-right-radius: 24px;
+      background-color: hsl(40, 45%, 98%); /* 오른쪽 페이지는 조금 더 밝고 산뜻하게 */
+    }
+
+    /* 책 중간 접지선 */
+    .book-spine {
+      width: 24px;
+      background: linear-gradient(to right, 
+        rgba(0,0,0,0.05) 0%, 
+        rgba(0,0,0,0.08) 30%, 
+        rgba(0,0,0,0.12) 50%, 
+        rgba(0,0,0,0.08) 70%, 
+        rgba(0,0,0,0.05) 100%);
+      position: relative;
+      z-index: 5;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+      border-top: 1px solid rgba(200, 185, 165, 0.4);
+      border-bottom: 1px solid rgba(200, 185, 165, 0.4);
+    }
+
+    .book-spine::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.06);
+    }
+
+    /* 왼쪽 페이지 타이틀 및 헤더 */
+    .book-header {
+      margin-bottom: 30px;
+    }
+
+    .sub-title {
+      font-size: 13px;
+      color: var(--color-cozy-brown-light);
+      letter-spacing: 0.12em;
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .main-title {
+      font-size: 30px;
+      color: var(--color-cozy-brown);
+      font-weight: 700;
+      position: relative;
+      display: inline-block;
+    }
+
+    .divider {
+      width: 50px;
+      height: 2px;
+      background-color: var(--color-terracotta);
+      margin-top: 15px;
+      border-radius: 1px;
+    }
+
+    .intro-text {
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--color-cozy-brown-light);
+      margin-bottom: 35px;
+      word-break: keep-all;
+    }
+
+    /* 일기 입력 섹션 */
+    .input-section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex-grow: 1;
+    }
+
+    #diaryInput {
+      width: 100%;
+      height: 220px;
+      padding: 20px;
+      font-size: 16px;
+      color: var(--color-cozy-brown);
+      background-color: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(200, 185, 165, 0.4);
+      border-radius: 16px;
+      resize: none;
+      outline: none;
+      font-family: var(--font-main);
+      transition: all 0.3s ease;
+      line-height: 32px;
+      /* 종이 줄 노트 효과 */
+      background-image: linear-gradient(rgba(0,0,0,0) 96%, rgba(200, 185, 165, 0.25) 96%);
+      background-size: 100% 32px;
+      box-shadow: inset 0 2px 8px rgba(45, 35, 25, 0.03);
+    }
+
+    #diaryInput:focus {
+      background-color: rgba(255, 255, 255, 0.95);
+      border-color: var(--color-terracotta);
+      box-shadow: 
+        0 0 0 4px rgba(214, 90, 49, 0.08),
+        inset 0 2px 8px rgba(45, 35, 25, 0.02);
+    }
+
+    #diaryInput::placeholder {
+      color: rgba(130, 115, 100, 0.6);
+      line-height: 32px;
+    }
+
+    /* 분석 버튼 */
+    #analyzeBtn {
+      background-color: var(--color-cozy-brown);
+      color: var(--color-soft-cream);
+      border: none;
+      padding: 16px 28px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 15px rgba(50, 40, 30, 0.15);
+    }
+
+    #analyzeBtn:hover {
+      background-color: var(--color-terracotta);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(214, 90, 49, 0.25);
+    }
+
+    #analyzeBtn:active {
+      transform: translateY(0);
+    }
+
+    #analyzeBtn:disabled {
+      background-color: hsl(25, 15%, 70%);
+      color: hsl(25, 10%, 90%);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-icon {
+      transition: transform 0.3s ease;
+    }
+
+    #analyzeBtn:hover .btn-icon {
+      transform: rotate(15deg);
+    }
+
+    /* 오른쪽 페이지 상태 정렬 */
+    .flex-center {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+      text-align: center;
+    }
+
+    /* 1. 대기(Empty) 상태 */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 25px;
+      animation: fadeIn 1s ease;
+    }
+
+    .cozy-envelope {
+      position: relative;
+      color: var(--color-cozy-brown-light);
+      opacity: 0.6;
+      transition: all 0.5s ease;
+    }
+
+    .empty-state:hover .cozy-envelope {
+      transform: translateY(-5px) scale(1.05);
+      color: var(--color-terracotta);
+      opacity: 0.9;
+    }
+
+    .heart-pulse {
+      position: absolute;
+      top: 15px;
+      left: 20px;
+      width: 20px;
+      height: 20px;
+      background-color: var(--color-terracotta);
+      border-radius: 50%;
+      opacity: 0.15;
+      animation: heartPulse 2s infinite ease-in-out;
+    }
+
+    .waiting-text {
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--color-cozy-brown-light);
+      word-break: keep-all;
+    }
+
+    /* 2. 로딩 상태 */
+    .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .pulse-container {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      margin-bottom: 30px;
+    }
+
+    .double-pulse {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--color-terracotta);
+      opacity: 0.1;
+      animation: doublePulse 2.2s infinite ease-in-out;
+    }
+
+    .pulse-core {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: var(--color-cozy-brown-light);
+      opacity: 0.2;
+      animation: doublePulse 2.2s infinite ease-in-out 1.1s;
+    }
+
+    .loading-text {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--color-cozy-brown);
+      margin-bottom: 12px;
+    }
+
+    .loading-sub {
+      font-size: 14px;
+      color: var(--color-cozy-brown-light);
+    }
+
+    /* 3. 분석 결과 박스 */
+    .result-box {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+      animation: fadeInUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+      text-align: left;
+    }
+
+    .result-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .result-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background-color: rgba(214, 90, 49, 0.1);
+      color: var(--color-terracotta);
+    }
+
+    .emotion-emoji {
+      font-size: 55px;
+      line-height: 1;
+      margin: 10px 0;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.08));
+      animation: floatEmoji 4s infinite ease-in-out;
+    }
+
+    .emotion-title-wrapper {
+      font-size: 18px;
+      color: var(--color-cozy-brown);
+      font-weight: 400;
+    }
+
+    .emotion-text {
+      font-weight: 700;
+      font-size: 22px;
+      border-bottom: 2px solid var(--color-gold);
+      padding-bottom: 2px;
+      margin: 0 4px;
+    }
+
+    /* 게이지 바 */
+    .score-section {
+      background-color: rgba(255, 255, 255, 0.4);
+      border: 1px solid rgba(200, 185, 165, 0.25);
+      padding: 16px 20px;
+      border-radius: 16px;
+    }
+
+    .score-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .score-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--color-cozy-brown-light);
+    }
+
+    .score-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--color-terracotta);
+    }
+
+    .score-bar-container {
+      background-color: rgba(200, 185, 165, 0.3);
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .score-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 4px;
+      background: linear-gradient(to right, var(--color-gold), var(--color-terracotta));
+      transition: width 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    /* 감정별 게이지바 컬러 지정 */
+    .bar-joy { background: linear-gradient(to right, #ffe082, #ffb300) !important; }
+    .bar-sadness { background: linear-gradient(to right, #b3e5fc, #0288d1) !important; }
+    .bar-anger { background: linear-gradient(to right, #ffcdd2, #d32f2f) !important; }
+    .bar-anxiety { background: linear-gradient(to right, #c8e6c9, #388e3c) !important; }
+    .bar-calm { background: linear-gradient(to right, #d7ccc8, #5d4037) !important; }
+    .bar-fatigue { background: linear-gradient(to right, #e1bee7, #7b1fa2) !important; }
+
+    /* 공감 한마디 메시지 카드 */
+    .empathy-section {
+      background-color: #ffffff;
+      border: 1px solid rgba(200, 185, 165, 0.3);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 
+        0 10px 25px rgba(50, 40, 30, 0.05),
+        inset 0 0 20px rgba(250, 245, 235, 0.4);
+      position: relative;
+      transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    /* 심장박동 같은 은은한 호버 애니메이션 */
+    .empathy-section:hover {
+      transform: translateY(-3px);
+      box-shadow: 
+        0 15px 30px rgba(50, 40, 30, 0.08),
+        inset 0 0 20px rgba(250, 245, 235, 0.4);
+      animation: miniHeartbeat 1.5s ease-in-out infinite alternate;
+    }
+
+    .empathy-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--color-terracotta);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .empathy-message {
+      font-size: 16px;
+      line-height: 1.8;
+      color: var(--color-cozy-brown);
+      word-break: keep-all;
+      white-space: pre-wrap; /* 줄바꿈 지원 */
+    }
+
+    /* 다시 기록하기 버튼 */
+    .write-again-btn, .retry-btn {
+      background-color: transparent;
+      border: 1px solid rgba(200, 185, 165, 0.6);
+      color: var(--color-cozy-brown-light);
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .write-again-btn:hover, .retry-btn:hover {
+      background-color: rgba(200, 185, 165, 0.15);
+      color: var(--color-cozy-brown);
+      border-color: var(--color-cozy-brown-light);
+    }
+
+    /* 에러 상태 */
+    .error-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      animation: fadeIn 0.5s ease;
+      text-align: center;
+      background-color: #ffffff;
+      border: 1px solid rgba(200, 185, 165, 0.3);
+      border-radius: 18px;
+      padding: 30px 24px;
+      box-shadow: 0 10px 25px rgba(50, 40, 30, 0.05);
+      width: 100%;
+    }
+
+    .error-icon {
+      font-size: 45px;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.05));
+      animation: floatEmoji 4s infinite ease-in-out;
+    }
+
+    .error-message {
+      font-size: 16px;
+      color: var(--color-cozy-brown);
+      line-height: 1.8;
+      word-break: keep-all;
+    }
+
+    /* 애니메이션 키프레임들 */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes heartPulse {
+      0% { transform: scale(1); opacity: 0.15; }
+      50% { transform: scale(1.15); opacity: 0.3; }
+      100% { transform: scale(1); opacity: 0.15; }
+    }
+
+    @keyframes miniHeartbeat {
+      0% { transform: translateY(-3px) scale(1); }
+      100% { transform: translateY(-3px) scale(1.015); }
+    }
+
+    @keyframes doublePulse {
+      0% { transform: scale(0.6); opacity: 0.4; }
+      50% { transform: scale(1.1); opacity: 0.1; }
+      100% { transform: scale(0.6); opacity: 0.4; }
+    }
+
+    @keyframes floatEmoji {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+      100% { transform: translateY(0); }
+    }
+
+    /* 반응형 스타일 세밀화 */
+    @media (max-width: 768px) {
+      .book-container {
+        flex-direction: column;
+        min-height: auto;
+        width: 95%;
+        margin: 20px auto;
+      }
+      .book-page {
+        padding: 35px 25px;
+      }
+      .left-page {
+        border-bottom-left-radius: 0;
+        border-top-right-radius: 24px;
+        border-bottom: 1px solid rgba(200, 185, 165, 0.3);
+      }
+      .right-page {
+        border-top-right-radius: 0;
+        border-bottom-left-radius: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 은은한 감정 배경 그라데이션 오버레이들 -->
+  <div class="bg-overlays">
+    <div class="bg-overlay bg-default active"></div>
+    <div class="bg-overlay bg-joy"></div>
+    <div class="bg-overlay bg-sadness"></div>
+    <div class="bg-overlay bg-anger"></div>
+    <div class="bg-overlay bg-anxiety"></div>
+    <div class="bg-overlay bg-calm"></div>
+    <div class="bg-overlay bg-fatigue"></div>
+  </div>
+
+  <div class="book-container">
+    <!-- 왼쪽 페이지: 일기 쓰기 -->
+    <div class="book-page left-page">
+      <div class="page-content" style="display: flex; flex-direction: column; height: 100%; justify-content: space-between;">
+        <div class="book-header">
+          <span class="sub-title">내 마음을 읽어주는 따뜻한 동반자</span>
+          <h1 class="main-title">AI 공감 일기장</h1>
+          <div class="divider"></div>
+        </div>
+        
+        <p class="intro-text">
+          소중한 오늘 하루를 단 한 줄이라도 괜찮으니 편안하게 털어놓아 보세요. AI가 당신의 마음에 가만히 귀를 기울입니다.
+        </p>
+        
+        <div class="input-section">
+          <textarea id="diaryInput" placeholder="여기에 당신의 마음을 들려주세요. 예) 오늘 해야 할 일이 많아 조금 벅찼지만 무사히 끝내서 다행이야."></textarea>
+          <button id="analyzeBtn" onclick="analyzeDiary()">
+            <span>오늘의 마음 분석하기</span>
+            <svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 책 접지선 (Book Spine) -->
+    <div class="book-spine"></div>
+    
+    <!-- 오른쪽 페이지: 분석 결과 / 대기 -->
+    <div class="book-page right-page">
+      <div class="page-content flex-center">
+        
+        <!-- 초기 상태: 빈 페이지 및 감성 일러스트 -->
+        <div id="emptyState" class="empty-state">
+          <div class="cozy-envelope">
+            <div class="heart-pulse"></div>
+            <svg viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+          </div>
+          <p class="waiting-text">일기를 작성하고 분석하면,<br>이곳에 당신만을 위한 따뜻한 답장이 도착합니다.</p>
+        </div>
+        
+        <!-- 로딩 상태 -->
+        <div id="loadingState" class="loading-state" style="display: none;">
+          <div class="pulse-container">
+            <div class="double-pulse"></div>
+            <div class="pulse-core"></div>
+          </div>
+          <p class="loading-text">AI가 소중한 하루를 돌아보고 있어요...</p>
+          <p class="loading-sub">당신의 마음에 꼭 맞는 단어를 고르고 있습니다.</p>
+        </div>
+        
+        <!-- 에러 박스 -->
+        <div id="errorBox" class="error-box" style="display: none;">
+          <div class="error-icon">🌙</div>
+          <p id="errorText" class="error-message"></p>
+          <button class="retry-btn" onclick="resetPage()">다시 시도하기</button>
+        </div>
+        
+        <!-- 분석 완료 결과 -->
+        <div id="resultBox" class="result-box" style="display: none;">
+          <div class="result-header">
+            <span class="result-badge">오늘의 감정 레시피</span>
+            <div id="emotionEmoji" class="emotion-emoji">✨</div>
+            <div class="emotion-title-wrapper">
+              오늘 당신의 주된 마음은 <span id="emotionBadge" class="emotion-text">평온</span> 입니다
+            </div>
+          </div>
+          
+          <div class="score-section">
+            <div class="score-info">
+              <span class="score-label">감정의 깊이</span>
+              <span class="score-value"><span id="scoreText">0</span>%</span>
+            </div>
+            <div class="score-bar-container">
+              <div id="scoreBar" class="score-bar"></div>
+            </div>
+          </div>
+          
+          <div class="empathy-section">
+            <div class="empathy-title">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>
+              당신에게 보내는 따뜻한 공감
+            </div>
+            <div id="empathyMessage" class="empathy-message"></div>
+          </div>
+          
+          <button class="write-again-btn" onclick="resetPage()">
+            <span>마음 다시 기록하기</span>
+          </button>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 감정에 따른 이모티콘 및 배경 클래스 매핑
+    const emotionMap = {
+      '기쁨': { emoji: '✨', class: 'bg-joy', barClass: 'bar-joy' },
+      '슬픔': { emoji: '☔', class: 'bg-sadness', barClass: 'bar-sadness' },
+      '분노': { emoji: '🔥', class: 'bg-anger', barClass: 'bar-anger' },
+      '불안': { emoji: '🍃', class: 'bg-anxiety', barClass: 'bar-anxiety' },
+      '평온': { emoji: '🌸', class: 'bg-calm', barClass: 'bar-calm' },
+      '피로': { emoji: '🌙', class: 'bg-fatigue', barClass: 'bar-fatigue' }
+    };
+
+    function changeBackground(emotion) {
+      // 모든 active 클래스 제거
+      const overlays = document.querySelectorAll('.bg-overlay');
+      overlays.forEach(overlay => overlay.classList.remove('active'));
+      
+      // 감정에 맞는 오버레이 활성화
+      const mapping = emotionMap[emotion] || { class: 'bg-default' };
+      const targetOverlay = document.querySelector(`.${mapping.class}`);
+      if (targetOverlay) {
+        targetOverlay.classList.add('active');
+      } else {
+        document.querySelector('.bg-default').classList.add('active');
+      }
+    }
+
+    function resetPage() {
+      document.getElementById('diaryInput').value = '';
+      document.getElementById('emptyState').style.display = 'flex';
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('resultBox').style.display = 'none';
+      document.getElementById('errorBox').style.display = 'none';
+      
+      // 게이지바 초기화로 이전 감정 게이지 잔상 렌더링 딜레이 현상 해결
+      const scoreBar = document.getElementById('scoreBar');
+      scoreBar.style.width = '0%';
+      scoreBar.className = 'score-bar';
+      
+      // 배경 기본으로 리셋
+      const overlays = document.querySelectorAll('.bg-overlay');
+      overlays.forEach(overlay => overlay.classList.remove('active'));
+      document.querySelector('.bg-default').classList.add('active');
+    }
+
+    async function analyzeDiary() {
+      const diaryText = document.getElementById('diaryInput').value.trim();
+      const btn = document.getElementById('analyzeBtn');
+      
+      const emptyState = document.getElementById('emptyState');
+      const loadingState = document.getElementById('loadingState');
+      const resultBox = document.getElementById('resultBox');
+      const errorBox = document.getElementById('errorBox');
+      const errorText = document.getElementById('errorText');
+      
+      if (!diaryText) {
+        alert('오늘의 마음을 들려주세요. 당신의 따뜻한 이야기가 궁금합니다.');
+        return;
+      }
+      
+      if (diaryText.length < 4) {
+        alert('오늘의 하루를 조금만 더 들려주세요 (최소 4자 이상 입력해 주세요).');
+        return;
+      }
+      
+      btn.disabled = true;
+      btn.querySelector('span').innerText = '마음 읽는 중...';
+      
+      // UI 상태 전환
+      emptyState.style.display = 'none';
+      resultBox.style.display = 'none';
+      errorBox.style.display = 'none';
+      loadingState.style.display = 'flex';
+      
+      // 스마트 호스트 판별 적용
+      const apiUrl = window.location.protocol === 'file:' ? 'http://localhost:3000/api/analyze' : '/api/analyze';
+      
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ diaryText })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.error || '마음 분석 중 오류가 발생했습니다.');
+        }
+        
+        // 감정 매핑 정보 획득
+        const mapping = emotionMap[data.emotion] || { emoji: '🌱', barClass: '' };
+        
+        // 결과 렌더링
+        document.getElementById('emotionEmoji').innerText = mapping.emoji;
+        
+        const badge = document.getElementById('emotionBadge');
+        badge.innerText = data.emotion;
+        
+        document.getElementById('scoreText').innerText = data.score;
+        
+        // 게이지바 색상 클래스 적용 및 너비 조절
+        const scoreBar = document.getElementById('scoreBar');
+        scoreBar.className = 'score-bar'; // 초기화
+        if (mapping.barClass) {
+          scoreBar.classList.add(mapping.barClass);
+        }
+        
+        // DOM 렌더링 후 애니메이션을 부드럽게 태우기 위해 약간의 지연
+        setTimeout(() => {
+          scoreBar.style.width = data.score + '%';
+        }, 50);
+        
+        // 공감 메시지 처리
+        document.getElementById('empathyMessage').innerText = data.empathyMessage;
+        
+        // 배경 그라데이션 오버레이 전환 애니메이션
+        changeBackground(data.emotion);
+        
+        // 로딩 끄고 결과 노출
+        loadingState.style.display = 'none';
+        resultBox.style.display = 'flex';
+      } catch (err) {
+        loadingState.style.display = 'none';
+        errorText.innerText = err.message;
+        errorBox.style.display = 'flex';
+      } finally {
+        btn.disabled = false;
+        btn.querySelector('span').innerText = '오늘의 마음 분석하기';
+      }
+    }
+  </script>
+</body>
+</html>
